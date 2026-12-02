@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeutschFocus 5H — জার্মান লার্নিং ট্র্যাকার</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+    .pulse-warning {
+      animation: pulseWarn 2s infinite;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 via-red-600 to-amber-500 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
+          DE
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">DeutschFocus 5H</h1>
+          <p class="text-xs text-slate-500">দৈনিক ৫ ঘণ্টা (৩০০ মিনিট) জার্মান স্টাডি ট্র্যাকার</p>
+        </div>
+      </div>
+
+      <!-- Google Account Sign-In & User Bar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnGoogleSignIn" onclick="handleGoogleSignIn()" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Google দিয়ে লগইন করুন</span>
+        </button>
+
+        <div id="userProfilePill" class="hidden flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-full text-xs">
+          <img id="userAvatar" src="" alt="" class="w-5 h-5 rounded-full hidden" />
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="displayUserName" class="font-bold text-slate-800"></span>
+        </div>
+
+        <button type="button" id="btnLogout" onclick="handleLogout()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Smart 5-Hour Goal & Warning Banner -->
+    <section id="warningBanner" class="rounded-2xl p-5 border transition-all bg-amber-50 border-amber-300">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="warningBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white">সতর্কতা</span>
+            <span id="todayDateLabel" class="text-xs font-semibold text-slate-600"></span>
+            <span id="syncStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-white/80 text-slate-600 border border-slate-200">Guest Mode (লগইন করুন)</span>
+          </div>
+          <h2 id="warningTitle" class="text-lg md:text-xl font-extrabold text-slate-900">আজকের ৫ ঘণ্টার টার্গেট পূরণ হতে আরও ৫ ঘণ্টা ০ মিনিট বাকি!</h2>
+          <p id="warningSubtitle" class="text-sm text-slate-700">Google দিয়ে লগইন করলে আপনার সব সেশন ও নোট ক্লাউডে সুরক্ষিত থাকবে।</p>
+        </div>
+
+        <div class="flex items-center gap-4 bg-white/80 backdrop-blur px-4 py-3 rounded-xl border border-slate-200/80 shrink-0">
+          <div>
+            <div class="text-xs text-slate-500 font-medium">আজকের সম্পন্ন</div>
+            <div class="text-2xl font-extrabold text-slate-900"><span id="todayTotalHours">0.0</span> <span class="text-sm font-semibold text-slate-500">/ 5.0 ঘণ্টা</span></div>
+          </div>
+          <div class="w-14 h-14 rounded-full border-4 border-slate-200 flex items-center justify-center font-extrabold text-sm text-slate-800" id="percentCircle">
+            0%
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 w-full bg-slate-200/80 h-3 rounded-full overflow-hidden">
+        <div id="todayProgressBar" class="h-full bg-amber-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="switchTab('tracker')" id="tab-tracker" class="tab-active px-4 py-2 rounded-xl text-sm font-bold transition">
+          টাইম-স্লট ও নোটস
+        </button>
+        <button type="button" onclick="switchTab('analytics')" id="tab-analytics" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          অ্যানালিটিক্স ও চার্ট
+        </button>
+        <button type="button" onclick="switchTab('report')" id="tab-report" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          পারফরমেন্স রিপোর্ট
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 px-2">
+        <label for="activeDateInput" class="text-xs font-bold text-slate-600">তারিখ:</label>
+        <input type="date" id="activeDateInput" onchange="renderAll()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-900" />
+      </div>
+    </div>
+
+    <!-- TAB 1: TRACKER & STOPWATCH -->
+    <div id="view-tracker" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Live Stopwatch Card -->
+          <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">লাইভ স্টাডি স্টপওয়াচ (Stoppuhr)</span>
+              <span id="stopwatchStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">প্রস্তুত</span>
+            </div>
+            <div id="stopwatchDisplay" class="text-4xl font-extrabold tracking-wider font-mono my-3 text-center">
+              00:00:00
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-4">
+              <button type="button" onclick="startStopwatch()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2 rounded-xl text-sm transition">
+                শুরু করুন
+              </button>
+              <button type="button" onclick="pauseStopwatch()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold py-2 rounded-xl text-sm transition">
+                বিরতি
+              </button>
+              <button type="button" onclick="applyStopwatchToForm()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 rounded-xl text-sm transition">
+                ফর্মে নিন
+              </button>
+            </div>
+            <div class="mt-2 text-center">
+              <button type="button" onclick="resetStopwatch()" class="text-xs text-slate-400 hover:text-white underline">টাইমার রিসেট করুন</button>
+            </div>
+          </div>
+
+          <!-- 24-Hour Time-Slot Input Form -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <h3 class="text-base font-extrabold text-slate-900 mb-3">নতুন স্টাডি সেশন যোগ করুন (২৪ ঘণ্টা)</h3>
+            <form id="sessionForm" onsubmit="saveSession(event)" class="space-y-3.5">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">শুরুর সময় (Start)</label>
+                  <input type="time" id="startTimeInput" required onchange="calculateDurationPreview()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:border-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">শেষের সময় (End)</label>
+                  <input type="time" id="endTimeInput" required onchange="calculateDurationPreview()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:border-slate-900" />
+                </div>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-600">মোট সময়কাল:</span>
+                <span id="durationPreview" class="text-sm font-extrabold text-indigo-600">০ মিনিট (0.0 ঘণ্টা)</span>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">জার্মান টপিক / ক্যাটাগরি</label>
+                <select id="categoryInput" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:border-slate-900">
+                  <option value="Grammatik">Grammatik (ব্যাকরণ ও কেস)</option>
+                  <option value="Wortschatz">Wortschatz (শব্দভাণ্ডার ও আর্টিকেল)</option>
+                  <option value="Hören">Hören (শোনা ও পডকাস্ট)</option>
+                  <option value="Lesen">Lesen (পড়া ও অনুচ্ছেদ)</option>
+                  <option value="Sprechen">Sprechen (বলা ও উচ্চারণ)</option>
+                  <option value="Schreiben">Schreiben (লেখা ও বাক্য গঠন)</option>
+                  <option value="Prüfung">Prüfung (মডেল টেস্ট / রিভিশন)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">কী পড়লেন তার বিস্তারিত নোট</label>
+                <textarea id="noteInput" rows="3" required placeholder="যেমন: Akkusativ ও Dativ প্রিপজিশন, ২০টি নতুন Verb..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-slate-900"></textarea>
+              </div>
+
+              <button type="submit" id="btnSaveSession" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-sm">
+                সেশন সেভ করুন
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <!-- 24-Hour Timeline Visualization -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-extrabold text-slate-900">২৪-ঘণ্টার টাইমলাইন ম্যাপ</h3>
+              <span class="text-xs text-slate-500">00:00 — 24:00</span>
+            </div>
+            <div id="timelineBar" class="w-full h-8 bg-slate-100 rounded-xl border border-slate-200 relative overflow-hidden flex"></div>
+            <div class="flex justify-between text-[11px] font-semibold text-slate-400 mt-1.5">
+              <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span>
+            </div>
+          </div>
+
+          <!-- Logged Sessions List -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-extrabold text-slate-900">আজকের স্টাডি সেশন ও নোটসমূহ</h3>
+              <span id="sessionCountBadge" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">০ টি সেশন</span>
+            </div>
+            <div id="sessionsList" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ANALYTICS -->
+    <div id="view-analytics" class="hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-500">সর্বমোট পড়াশোনার সময়</div>
+          <div id="statTotalAllTime" class="text-2xl font-extrabold text-slate-900 mt-1">0.0 ঘণ্টা</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-500">৫-ঘণ্টা টার্গেট পূরণ (দিন)</div>
+          <div id="statGoalDays" class="text-2xl font-extrabold text-emerald-600 mt-1">0 দিন</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-500">গড় দৈনিক স্টাডি</div>
+          <div id="statDailyAvg" class="text-2xl font-extrabold text-indigo-600 mt-1">0.0 ঘণ্টা</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-900 mb-4">গত ৭ দিনের অগ্রগতি (টার্গেট: ৫ ঘণ্টা)</h3>
+          <div id="weeklyChart" class="h-52 flex items-end justify-between gap-2 pt-6 border-b border-slate-200 px-2"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-900 mb-4">ক্যাটাগরি অনুযায়ী সময় বণ্টন</h3>
+          <div id="categoryBreakdown" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: PERFORMANCE REPORT -->
+    <div id="view-report" class="hidden space-y-5">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">পারফরমেন্স মূল্যায়ন রিপোর্ট</h3>
+            <p class="text-xs text-slate-500">শিক্ষার্থী: <span id="reportStudentName" class="font-bold text-slate-800">Guest Learner</span></p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">CSV এক্সপোর্ট</button>
+            <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">প্রিন্ট / PDF</button>
+          </div>
+        </div>
+
+        <div id="performanceSummaryBox" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
+                <th class="py-2.5 px-3">তারিখ</th>
+                <th class="py-2.5 px-3">সময় স্লট</th>
+                <th class="py-2.5 px-3">ক্যাটাগরি</th>
+                <th class="py-2.5 px-3">সময়কাল</th>
+                <th class="py-2.5 px-3">নোট</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBYgHpyT89kjfrEkbt_o8AT170LFU_nHng",
+      authDomain: "deutschfocus-5h.firebaseapp.com",
+      projectId: "deutschfocus-5h",
+      storageBucket: "deutschfocus-5h.firebasestorage.app",
+      messagingSenderId: "995330201490",
+      appId: "1:995330201490:web:d7b39766c5cb0f962a934b",
+      measurementId: "G-VF6KJPKEHW"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    let unsubscribeSessions = null;
+    let currentUser = null;
+    let sessionsCache = [];
+    const guestStore = [];
+
+    window.handleGoogleSignIn = async function () {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        alert("লগইন সমস্যা হয়েছে: " + err.message);
+      }
+    };
+
+    window.handleLogout = async function () {
+      await signOut(auth);
+    };
+
+    function subscribeUserSessions(uid) {
+      if (unsubscribeSessions) unsubscribeSessions();
+      const q = query(
+        collection(db, "study_sessions"),
+        where("userId", "==", uid)
+      );
+      unsubscribeSessions = onSnapshot(q, (snapshot) => {
+        sessionsCache = snapshot.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        document.getElementById("syncStatusBadge").textContent = "ক্লাউডে সিঙ্কড ✓";
+        renderAll();
+      }, (err) => {
+        console.error("Firestore error:", err);
+        document.getElementById("syncStatusBadge").textContent = "ডাটাবেস এরর: " + err.code;
+      });
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      updateAuthUI();
+      if (user) {
+        subscribeUserSessions(user.uid);
+      } else {
+        if (unsubscribeSessions) unsubscribeSessions();
+        sessionsCache = [...guestStore];
+        document.getElementById("syncStatusBadge").textContent = "Guest Mode (লগইন করুন)";
+        renderAll();
+      }
+    });
+
+    function updateAuthUI() {
+      const btnSignIn = document.getElementById("btnGoogleSignIn");
+      const pill = document.getElementById("userProfilePill");
+      const btnLogout = document.getElementById("btnLogout");
+      const avatar = document.getElementById("userAvatar");
+
+      if (currentUser) {
+        btnSignIn.classList.add("hidden");
+        pill.classList.remove("hidden");
+        btnLogout.classList.remove("hidden");
+        document.getElementById("displayUserName").textContent = currentUser.displayName || currentUser.email;
+        document.getElementById("reportStudentName").textContent = currentUser.displayName || currentUser.email;
+        if (currentUser.photoURL) {
+          avatar.src = currentUser.photoURL;
+          avatar.classList.remove("hidden");
+        }
+      } else {
+        btnSignIn.classList.remove("hidden");
+        pill.classList.add("hidden");
+        btnLogout.classList.add("hidden");
+        document.getElementById("reportStudentName").textContent = "Guest Learner";
+      }
+    }
+
+    let timerInterval = null;
+    let elapsedSeconds = 0;
+
+    function getTodayISO() {
+      const now = new Date();
+      return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("activeDateInput").value = getTodayISO();
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("endTimeInput").value = `${hh}:${mm}`;
+      document.getElementById("startTimeInput").value = `${String(Math.max(0, now.getHours() - 1)).padStart(2, "0")}:${mm}`;
+      updateAuthUI();
+      calculateDurationPreview();
+      renderAll();
+    });
+
+    window.switchTab = function (tabName) {
+      ["tracker", "analytics", "report"].forEach(t => {
+        document.getElementById("view-" + t).classList.add("hidden");
+        const btn = document.getElementById("tab-" + t);
+        btn.classList.remove("tab-active");
+        btn.classList.add("text-slate-600");
+      });
+      document.getElementById("view-" + tabName).classList.remove("hidden");
+      const activeBtn = document.getElementById("tab-" + tabName);
+      activeBtn.classList.add("tab-active");
+      activeBtn.classList.remove("text-slate-600");
+      renderAll();
+    };
+
+    function formatStopwatch(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    window.startStopwatch = function () {
+      if (timerInterval) return;
+      document.getElementById("stopwatchStatus").textContent = "চলছে...";
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        document.getElementById("stopwatchDisplay").textContent = formatStopwatch(elapsedSeconds);
+      }, 1000);
+    };
+
+    window.pauseStopwatch = function () {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById("stopwatchStatus").textContent = "বিরতি";
+    };
+
+    window.resetStopwatch = function () {
+      window.pauseStopwatch();
+      elapsedSeconds = 0;
+      document.getElementById("stopwatchDisplay").textContent = "00:00:00";
+      document.getElementById("stopwatchStatus").textContent = "প্রস্তুত";
+    };
+
+    window.applyStopwatchToForm = function () {
+      const mins = Math.max(1, Math.round(elapsedSeconds / 60));
+      const now = new Date();
+      const endH = String(now.getHours()).padStart(2, "0");
+      const endM = String(now.getMinutes()).padStart(2, "0");
+      const startObj = new Date(now.getTime() - mins * 60000);
+      const startH = String(startObj.getHours()).padStart(2, "0");
+      const startM = String(startObj.getMinutes()).padStart(2, "0");
+      document.getElementById("startTimeInput").value = `${startH}:${startM}`;
+      document.getElementById("endTimeInput").value = `${endH}:${endM}`;
+      calculateDurationPreview();
+      document.getElementById("noteInput").focus();
+    };
+
+    function getMinutesBetween(startStr, endStr) {
+      if (!startStr || !endStr) return 0;
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      let startTotal = sh * 60 + sm;
+      let endTotal = eh * 60 + em;
+      if (endTotal <= startTotal) endTotal += 24 * 60;
+      return endTotal - startTotal;
+    }
+
+    window.calculateDurationPreview = function () {
+      const s = document.getElementById("startTimeInput").value;
+      const e = document.getElementById("endTimeInput").value;
+      const mins = getMinutesBetween(s, e);
+      document.getElementById("durationPreview").textContent = `${mins} মিনিট (${(mins / 60).toFixed(1)} ঘণ্টা)`;
+    };
+
+    window.saveSession = async function (event) {
+      event.preventDefault();
+      const date = document.getElementById("activeDateInput").value || getTodayISO();
+      const startTime = document.getElementById("startTimeInput").value;
+      const endTime = document.getElementById("endTimeInput").value;
+      const category = document.getElementById("categoryInput").value;
+      const note = document.getElementById("noteInput").value.trim();
+      const minutes = getMinutesBetween(startTime, endTime);
+
+      if (minutes <= 0) return alert("সঠিক সময় নির্বাচন করুন।");
+
+      const btn = document.getElementById("btnSaveSession");
+      btn.disabled = true;
+      btn.textContent = "সেভ হচ্ছে...";
+
+      const newSession = {
+        userId: currentUser ? currentUser.uid : "guest",
+        userName: currentUser ? (currentUser.displayName || currentUser.email) : "Guest",
+        date,
+        startTime,
+        endTime,
+        minutes,
+        category,
+        note,
+        createdAt: Date.now()
+      };
+
+      try {
+        if (currentUser) {
+          await addDoc(collection(db, "study_sessions"), newSession);
+        } else {
+          guestStore.push({ id: String(Date.now()), ...newSession });
+          sessionsCache = [...guestStore];
+          renderAll();
+        }
+        document.getElementById("noteInput").value = "";
+      } catch (err) {
+        alert("সেভ করতে সমস্যা হয়েছে: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "সেশন সেভ করুন";
+      }
+    };
+
+    window.deleteSession = async function (id) {
+      if (currentUser) {
+        await deleteDoc(doc(db, "study_sessions", id));
+      } else {
+        const idx = guestStore.findIndex(s => s.id === id);
+        if (idx > -1) guestStore.splice(idx, 1);
+        sessionsCache = [...guestStore];
+        renderAll();
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.renderAll = function () {
+      const activeDate = document.getElementById("activeDateInput").value || getTodayISO();
+      const allSessions = sessionsCache;
+      const daySessions = allSessions.filter(s => s.date === activeDate);
+
+      const totalMins = daySessions.reduce((acc, s) => acc + s.minutes, 0);
+      const targetMins = 300;
+      const remainingMins = Math.max(0, targetMins - totalMins);
+      const pct = Math.min(100, Math.round((totalMins / targetMins) * 100));
+
+      document.getElementById("todayDateLabel").textContent = `তারিখ: ${activeDate}`;
+      document.getElementById("todayTotalHours").textContent = (totalMins / 60).toFixed(1);
+      document.getElementById("percentCircle").textContent = `${pct}%`;
+      document.getElementById("todayProgressBar").style.width = `${pct}%`;
+
+      const banner = document.getElementById("warningBanner");
+      const badge = document.getElementById("warningBadge");
+      const title = document.getElementById("warningTitle");
+      const sub = document.getElementById("warningSubtitle");
+      const bar = document.getElementById("todayProgressBar");
+      const currentHour = new Date().getHours();
+
+      banner.classList.remove("pulse-warning");
+      if (totalMins >= targetMins) {
+        banner.className = "rounded-2xl p-5 border transition-all bg-emerald-50 border-emerald-300";
+        badge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white";
+        badge.textContent = "টার্গেট সম্পন্ন!";
+        title.textContent = `অভিনন্দন! আজকের ৫ ঘণ্টার টার্গেট পূর্ণ হয়েছে (${(totalMins / 60).toFixed(1)} ঘণ্টা)।`;
+        sub.textContent = "দারুণ ধারাবাহিকতা! চাইলে অতিরিক্ত রিভিশন সেশনও যোগ করতে পারেন।";
+        bar.className = "h-full bg-emerald-500 transition-all duration-500 rounded-full";
+      } else if (currentHour >= 18 && activeDate === getTodayISO()) {
+        const remH = Math.floor(remainingMins / 60);
+        const remM = remainingMins % 60;
+        banner.className = "rounded-2xl p-5 border transition-all bg-red-50 border-red-400 pulse-warning";
+        badge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white";
+        badge.textContent = "জরুরি সতর্কতা";
+        title.textContent = `সন্ধ্যা পেরিয়ে গেছে! টার্গেট পূরণ হতে আরও ${remH} ঘণ্টা ${remM} মিনিট বাকি!`;
+        sub.textContent = "রাত ১২টার আগেই আজকের ৫ ঘণ্টার জার্মান স্টাডি স্লটগুলো সম্পন্ন করুন।";
+        bar.className = "h-full bg-red-500 transition-all duration-500 rounded-full";
+      } else {
+        const remH = Math.floor(remainingMins / 60);
+        const remM = remainingMins % 60;
+        banner.className = "rounded-2xl p-5 border transition-all bg-amber-50 border-amber-300";
+        badge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white";
+        badge.textContent = "সতর্কতা";
+        title.textContent = `আজকের ৫ ঘণ্টার টার্গেট পূরণ হতে আরও ${remH} ঘণ্টা ${remM} মিনিট বাকি!`;
+        sub.textContent = "প্রতিদিন নিয়মিত ৩০০ মিনিট জার্মান চর্চা আপনার লক্ষ্য অর্জনে সাহায্য করবে।";
+        bar.className = "h-full bg-amber-500 transition-all duration-500 rounded-full";
+      }
+
+      const timeline = document.getElementById("timelineBar");
+      timeline.innerHTML = "";
+      daySessions.forEach(s => {
+        const [sh, sm] = s.startTime.split(":").map(Number);
+        const leftPct = ((sh * 60 + sm) / 1440) * 100;
+        const widthPct = Math.min(100 - leftPct, (s.minutes / 1440) * 100);
+        const block = document.createElement("div");
+        block.style.left = `${leftPct}%`;
+        block.style.width = `${Math.max(1.5, widthPct)}%`;
+        block.title = `${s.startTime} - ${s.endTime} (${s.category}: ${s.minutes} মিনিট)`;
+        block.className = "absolute top-0 bottom-0 bg-indigo-600 border-r border-white/60 opacity-90";
+        timeline.appendChild(block);
+      });
+
+      document.getElementById("sessionCountBadge").textContent = `${daySessions.length} টি সেশন`;
+      const listEl = document.getElementById("sessionsList");
+      if (daySessions.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">এই তারিখে এখনো কোনো স্টাডি সেশন যোগ করা হয়নি।</div>`;
+      } else {
+        listEl.innerHTML = daySessions.slice().reverse().map(s => `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-900 text-white">${s.startTime} – ${s.endTime}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">${s.category}</span>
+                <span class="text-xs font-bold text-emerald-700">${s.minutes} মিনিট</span>
+              </div>
+              <p class="text-sm text-slate-700">${escapeHtml(s.note)}</p>
+            </div>
+            <button type="button" onclick="deleteSession('${s.id}')" class="text-xs text-red-500 hover:text-red-700 font-bold shrink-0">মুছুন</button>
+          </div>
+        `).join("");
+      }
+
+      renderAnalytics(allSessions);
+      renderReport(allSessions);
+    };
+
+    function renderAnalytics(allSessions) {
+      const totalMins = allSessions.reduce((a, b) => a + b.minutes, 0);
+      document.getElementById("statTotalAllTime").textContent = `${(totalMins / 60).toFixed(1)} ঘণ্টা`;
+
+      const byDate = {};
+      allSessions.forEach(s => { byDate[s.date] = (byDate[s.date] || 0) + s.minutes; });
+      const daysCount = Object.keys(byDate).length;
+      const goalDays = Object.values(byDate).filter(m => m >= 300).length;
+      document.getElementById("statGoalDays").textContent = `${goalDays} দিন`;
+      document.getElementById("statDailyAvg").textContent = daysCount ? `${(totalMins / 60 / daysCount).toFixed(1)} ঘণ্টা` : "0.0 ঘণ্টা";
+
+      const chartEl = document.getElementById("weeklyChart");
+      chartEl.innerHTML = "";
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = new Date(d - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+        const mins = byDate[iso] || 0;
+        const hrs = (mins / 60).toFixed(1);
+        const heightPct = Math.min(100, Math.round((mins / 300) * 100));
+        const barColor = mins >= 300 ? "bg-emerald-500" : "bg-indigo-500";
+        chartEl.innerHTML += `
+          <div class="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+            <span class="text-[11px] font-bold text-slate-700">${hrs}h</span>
+            <div class="w-full max-w-[36px] bg-slate-100 rounded-t-lg h-36 flex items-end overflow-hidden">
+              <div class="${barColor} w-full rounded-t-lg transition-all" style="height: ${heightPct}%"></div>
+            </div>
+            <span class="text-[10px] font-semibold text-slate-500">${iso.slice(5)}</span>
+          </div>
+        `;
+      }
+
+      const byCat = {};
+      allSessions.forEach(s => { byCat[s.category] = (byCat[s.category] || 0) + s.minutes; });
+      const catEl = document.getElementById("categoryBreakdown");
+      const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      catEl.innerHTML = entries.length ? entries.map(([cat, mins]) => {
+        const pct = totalMins ? Math.round((mins / totalMins) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>${cat}</span>
+              <span>${(mins / 60).toFixed(1)} ঘণ্টা (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-slate-800 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("") : `<p class="text-xs text-slate-400">এখনো কোনো ডেটা নেই।</p>`;
+    }
+
+    function renderReport(allSessions) {
+      const totalMins = allSessions.reduce((a, b) => a + b.minutes, 0);
+      const byDate = {};
+      allSessions.forEach(s => { byDate[s.date] = (byDate[s.date] || 0) + s.minutes; });
+      const goalDays = Object.values(byDate).filter(m => m >= 300).length;
+
+      let grade = "C (শুরু হয়েছে — নিয়মিত ৫ ঘণ্টা পূর্ণ করুন)";
+      if (goalDays >= 7) grade = "A+ (অসাধারণ ধারাবাহিকতা!)";
+      else if (goalDays >= 3) grade = "A (খুব ভালো অগ্রগতি)";
+      else if (totalMins >= 300) grade = "B (টার্গেট অর্জিত হয়েছে)";
+
+      document.getElementById("performanceSummaryBox").innerHTML = `
+        <div class="text-sm font-extrabold text-slate-900">পারফরমেন্স গ্রেড: <span class="text-indigo-600">${grade}</span></div>
+        <p class="text-xs text-slate-600">মোট রেকর্ডকৃত সেশন: <strong>${allSessions.length}টি</strong> | সর্বমোট সময়: <strong>${(totalMins / 60).toFixed(1)} ঘণ্টা</strong> | ৫-ঘণ্টা পূর্ণ হওয়া দিন: <strong>${goalDays} দিন</strong></p>
+      `;
+
+      const tbody = document.getElementById("reportTableBody");
+      tbody.innerHTML = allSessions.length ? allSessions.slice().reverse().map(s => `
+        <tr>
+          <td class="py-2.5 px-3 font-semibold text-slate-700">${s.date}</td>
+          <td class="py-2.5 px-3 text-slate-600">${s.startTime} - ${s.endTime}</td>
+          <td class="py-2.5 px-3 font-bold text-indigo-700">${s.category}</td>
+          <td class="py-2.5 px-3 font-bold">${s.minutes} মিনিট</td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(s.note)}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">কোনো সেশন রেকর্ড পাওয়া যায়নি।</td></tr>`;
+    }
+
+    window.exportCSV = function () {
+      const sessions = sessionsCache;
+      if (!sessions.length) return alert("এক্সপোর্ট করার মতো কোনো ডেটা নেই।");
+      const rows = [["Date", "Start", "End", "Minutes", "Category", "Note"]];
+      sessions.forEach(s => {
+        rows.push([s.date, s.startTime, s.endTime, s.minutes, s.category, `"${(s.note || "").replace(/"/g, '""')}"`]);
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `DeutschFocus_5H_${currentUser?.displayName || "Learner"}.csv`;
+      a.click();
+    };
+  </script>
+</body>
+</html>
