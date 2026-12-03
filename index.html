@@ -16,6 +16,11 @@
       background-color: #1e293b;
       color: #ffffff;
     }
+    .filter-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      border-color: #4f46e5;
+    }
     .pulse-warning {
       animation: pulseWarn 2s infinite;
     }
@@ -206,9 +211,14 @@
 
           <!-- Logged Sessions List -->
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-base font-extrabold text-slate-900">আজকের স্টাডি সেশন ও নোটসমূহ</h3>
-              <span id="sessionCountBadge" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">০ টি সেশন</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-extrabold text-slate-900">আজকের স্টাডি সেশন ও নোটসমূহ</h3>
+                <span id="sessionCountBadge" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">০ টি সেশন</span>
+              </div>
+              <button type="button" id="btnDeleteDaySessions" onclick="deleteAllDaySessions()" class="hidden text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg transition">
+                এই দিনের সব সেশন মুছুন
+              </button>
             </div>
             <div id="sessionsList" class="space-y-3"></div>
           </div>
@@ -246,7 +256,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: PERFORMANCE REPORT -->
+    <!-- TAB 3: PERFORMANCE REPORT (WITH DATE RANGE, WEEK & MONTH FILTERS) -->
     <div id="view-report" class="hidden space-y-5">
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
@@ -260,8 +270,44 @@
           </div>
         </div>
 
+        <!-- Filter Controls: Quick Presets + Custom Date Range -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-slate-600 mr-1">রিপোর্ট ফিল্টার:</span>
+            <button type="button" onclick="setReportFilter('all')" id="rf-all" class="filter-active px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 transition">সব সময় (All)</button>
+            <button type="button" onclick="setReportFilter('week')" id="rf-week" class="bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100 transition">এই সপ্তাহ (This Week)</button>
+            <button type="button" onclick="setReportFilter('month')" id="rf-month" class="bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100 transition">এই মাস (This Month)</button>
+            <button type="button" onclick="setReportFilter('custom')" id="rf-custom" class="bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 hover:bg-slate-100 transition">তারিখ থেকে তারিখ (Custom)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <div class="flex items-center gap-1.5">
+              <label for="reportFromDate" class="text-xs font-bold text-slate-600">শুরু (From):</label>
+              <input type="date" id="reportFromDate" onchange="onCustomDateInput()" class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label for="reportToDate" class="text-xs font-bold text-slate-600">শেষ (To):</label>
+              <input type="date" id="reportToDate" onchange="onCustomDateInput()" class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800" />
+            </div>
+            <span id="reportRangeLabel" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md"></span>
+          </div>
+        </div>
+
         <div id="performanceSummaryBox" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2"></div>
 
+        <!-- Week-wise & Month-wise Summary Breakdown -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="border border-slate-200 rounded-xl p-4">
+            <h4 class="text-sm font-extrabold text-slate-900 mb-2.5">সপ্তাহভিত্তিক সারসংক্ষেপ (Week-wise)</h4>
+            <div id="weeklySummaryList" class="space-y-2 max-h-52 overflow-y-auto text-xs"></div>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-4">
+            <h4 class="text-sm font-extrabold text-slate-900 mb-2.5">মাসভিত্তিক সারসংক্ষেপ (Month-wise)</h4>
+            <div id="monthlySummaryList" class="space-y-2 max-h-52 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Detailed Session Table -->
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
@@ -271,6 +317,7 @@
                 <th class="py-2.5 px-3">ক্যাটাগরি</th>
                 <th class="py-2.5 px-3">সময়কাল</th>
                 <th class="py-2.5 px-3">নোট</th>
+                <th class="py-2.5 px-3 text-right">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody id="reportTableBody" class="divide-y divide-slate-100"></tbody>
@@ -305,6 +352,7 @@
     let currentUser = null;
     let sessionsCache = [];
     const guestStore = [];
+    let currentReportFilter = "all";
 
     window.handleGoogleSignIn = async function () {
       try {
@@ -376,13 +424,20 @@
     let timerInterval = null;
     let elapsedSeconds = 0;
 
+    function toISODate(d) {
+      return new Date(d - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    }
+
     function getTodayISO() {
-      const now = new Date();
-      return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+      return toISODate(new Date());
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("activeDateInput").value = getTodayISO();
+      const today = getTodayISO();
+      document.getElementById("activeDateInput").value = today;
+      document.getElementById("reportFromDate").value = today.slice(0, 8) + "01";
+      document.getElementById("reportToDate").value = today;
+
       const now = new Date();
       const hh = String(now.getHours()).padStart(2, "0");
       const mm = String(now.getMinutes()).padStart(2, "0");
@@ -512,13 +567,39 @@
     };
 
     window.deleteSession = async function (id) {
-      if (currentUser) {
-        await deleteDoc(doc(db, "study_sessions", id));
-      } else {
-        const idx = guestStore.findIndex(s => s.id === id);
-        if (idx > -1) guestStore.splice(idx, 1);
-        sessionsCache = [...guestStore];
-        renderAll();
+      if (!confirm("আপনি কি নিশ্চিতভাবে এই স্টাডি সেশনটি মুছে ফেলতে চান?")) return;
+      try {
+        if (currentUser) {
+          await deleteDoc(doc(db, "study_sessions", id));
+        } else {
+          const idx = guestStore.findIndex(s => s.id === id);
+          if (idx > -1) guestStore.splice(idx, 1);
+          sessionsCache = [...guestStore];
+          renderAll();
+        }
+      } catch (err) {
+        alert("মুছতে সমস্যা হয়েছে: " + err.message);
+      }
+    };
+
+    window.deleteAllDaySessions = async function () {
+      const activeDate = document.getElementById("activeDateInput").value || getTodayISO();
+      const daySessions = sessionsCache.filter(s => s.date === activeDate);
+      if (!daySessions.length) return;
+      if (!confirm(`${activeDate} তারিখের সব (${daySessions.length}টি) সেশন কি স্থায়ীভাবে মুছে ফেলতে চান?`)) return;
+
+      try {
+        if (currentUser) {
+          await Promise.all(daySessions.map(s => deleteDoc(doc(db, "study_sessions", s.id))));
+        } else {
+          for (let i = guestStore.length - 1; i >= 0; i--) {
+            if (guestStore[i].date === activeDate) guestStore.splice(i, 1);
+          }
+          sessionsCache = [...guestStore];
+          renderAll();
+        }
+      } catch (err) {
+        alert("সব সেশন মুছতে সমস্যা হয়েছে: " + err.message);
       }
     };
 
@@ -528,6 +609,64 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    // Report filter helpers
+    window.setReportFilter = function (mode) {
+      currentReportFilter = mode;
+      ["all", "week", "month", "custom"].forEach(m => {
+        const btn = document.getElementById("rf-" + m);
+        if (m === mode) {
+          btn.classList.add("filter-active");
+          btn.classList.remove("bg-white", "text-slate-700");
+        } else {
+          btn.classList.remove("filter-active");
+          btn.classList.add("bg-white", "text-slate-700");
+        }
+      });
+
+      const today = new Date();
+      if (mode === "week") {
+        const day = today.getDay(); // 0=Sun
+        const diffToMon = (day === 0 ? -6 : 1 - day);
+        const start = new Date(today);
+        start.setDate(today.getDate() + diffToMon);
+        document.getElementById("reportFromDate").value = toISODate(start);
+        document.getElementById("reportToDate").value = toISODate(today);
+      } else if (mode === "month") {
+        const isoToday = toISODate(today);
+        document.getElementById("reportFromDate").value = isoToday.slice(0, 8) + "01";
+        document.getElementById("reportToDate").value = isoToday;
+      }
+
+      renderReport(sessionsCache);
+    };
+
+    window.onCustomDateInput = function () {
+      window.setReportFilter("custom");
+    };
+
+    function getFilteredReportSessions(allSessions) {
+      if (currentReportFilter === "all") return allSessions;
+      const from = document.getElementById("reportFromDate").value;
+      const to = document.getElementById("reportToDate").value;
+      return allSessions.filter(s => {
+        if (from && s.date < from) return false;
+        if (to && s.date > to) return false;
+        return true;
+      });
+    }
+
+    function getWeekRangeLabel(isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay();
+      const diffToMon = (day === 0 ? -6 : 1 - day);
+      const mon = new Date(dt);
+      mon.setDate(dt.getDate() + diffToMon);
+      const sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      return `${toISODate(mon)} → ${toISODate(sun)}`;
     }
 
     window.renderAll = function () {
@@ -595,6 +734,10 @@
       });
 
       document.getElementById("sessionCountBadge").textContent = `${daySessions.length} টি সেশন`;
+      const btnDelDay = document.getElementById("btnDeleteDaySessions");
+      if (daySessions.length > 0) btnDelDay.classList.remove("hidden");
+      else btnDelDay.classList.add("hidden");
+
       const listEl = document.getElementById("sessionsList");
       if (daySessions.length === 0) {
         listEl.innerHTML = `<div class="text-center py-8 text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">এই তারিখে এখনো কোনো স্টাডি সেশন যোগ করা হয়নি।</div>`;
@@ -609,7 +752,9 @@
               </div>
               <p class="text-sm text-slate-700">${escapeHtml(s.note)}</p>
             </div>
-            <button type="button" onclick="deleteSession('${s.id}')" class="text-xs text-red-500 hover:text-red-700 font-bold shrink-0">মুছুন</button>
+            <button type="button" onclick="deleteSession('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold shrink-0 transition">
+              মুছুন
+            </button>
           </div>
         `).join("");
       }
@@ -634,7 +779,7 @@
       for (let i = 6; i >= 0; i--) {
         const d = new Date();
         d.setDate(d.getDate() - i);
-        const iso = new Date(d - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+        const iso = toISODate(d);
         const mins = byDate[iso] || 0;
         const hrs = (mins / 60).toFixed(1);
         const heightPct = Math.min(100, Math.round((mins / 300) * 100));
@@ -671,9 +816,15 @@
     }
 
     function renderReport(allSessions) {
-      const totalMins = allSessions.reduce((a, b) => a + b.minutes, 0);
+      const filtered = getFilteredReportSessions(allSessions);
+      const from = document.getElementById("reportFromDate").value;
+      const to = document.getElementById("reportToDate").value;
+      document.getElementById("reportRangeLabel").textContent =
+        currentReportFilter === "all" ? "সকল তারিখের রিপোর্ট" : `সময়সীমা: ${from || "..."} থেকে ${to || "..."}`;
+
+      const totalMins = filtered.reduce((a, b) => a + b.minutes, 0);
       const byDate = {};
-      allSessions.forEach(s => { byDate[s.date] = (byDate[s.date] || 0) + s.minutes; });
+      filtered.forEach(s => { byDate[s.date] = (byDate[s.date] || 0) + s.minutes; });
       const goalDays = Object.values(byDate).filter(m => m >= 300).length;
 
       let grade = "C (শুরু হয়েছে — নিয়মিত ৫ ঘণ্টা পূর্ণ করুন)";
@@ -683,23 +834,59 @@
 
       document.getElementById("performanceSummaryBox").innerHTML = `
         <div class="text-sm font-extrabold text-slate-900">পারফরমেন্স গ্রেড: <span class="text-indigo-600">${grade}</span></div>
-        <p class="text-xs text-slate-600">মোট রেকর্ডকৃত সেশন: <strong>${allSessions.length}টি</strong> | সর্বমোট সময়: <strong>${(totalMins / 60).toFixed(1)} ঘণ্টা</strong> | ৫-ঘণ্টা পূর্ণ হওয়া দিন: <strong>${goalDays} দিন</strong></p>
+        <p class="text-xs text-slate-600">রেকর্ডকৃত সেশন: <strong>${filtered.length}টি</strong> | মোট সময়: <strong>${(totalMins / 60).toFixed(1)} ঘণ্টা (${totalMins} মিনিট)</strong> | ৫-ঘণ্টা পূর্ণ হওয়া দিন: <strong>${goalDays} দিন</strong></p>
       `;
 
+      // Week-wise summary (across all sessions)
+      const byWeek = {};
+      allSessions.forEach(s => {
+        const wk = getWeekRangeLabel(s.date);
+        byWeek[wk] = (byWeek[wk] || 0) + s.minutes;
+      });
+      const weekEntries = Object.entries(byWeek).sort((a, b) => b[0].localeCompare(a[0]));
+      document.getElementById("weeklySummaryList").innerHTML = weekEntries.length
+        ? weekEntries.map(([wk, mins]) => `
+            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/80">
+              <span class="font-semibold text-slate-700">${wk}</span>
+              <span class="font-extrabold text-indigo-700">${(mins / 60).toFixed(1)} ঘণ্টা (${mins}m)</span>
+            </div>
+          `).join("")
+        : `<p class="text-slate-400">কোনো সপ্তাহের ডেটা নেই।</p>`;
+
+      // Month-wise summary (across all sessions)
+      const byMonth = {};
+      allSessions.forEach(s => {
+        const mo = s.date.slice(0, 7); // YYYY-MM
+        byMonth[mo] = (byMonth[mo] || 0) + s.minutes;
+      });
+      const monthEntries = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0]));
+      document.getElementById("monthlySummaryList").innerHTML = monthEntries.length
+        ? monthEntries.map(([mo, mins]) => `
+            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/80">
+              <span class="font-semibold text-slate-700">মাস: ${mo}</span>
+              <span class="font-extrabold text-emerald-700">${(mins / 60).toFixed(1)} ঘণ্টা (${mins}m)</span>
+            </div>
+          `).join("")
+        : `<p class="text-slate-400">কোনো মাসের ডেটা নেই।</p>`;
+
+      // Detailed table for filtered sessions
       const tbody = document.getElementById("reportTableBody");
-      tbody.innerHTML = allSessions.length ? allSessions.slice().reverse().map(s => `
+      tbody.innerHTML = filtered.length ? filtered.slice().reverse().map(s => `
         <tr>
           <td class="py-2.5 px-3 font-semibold text-slate-700">${s.date}</td>
           <td class="py-2.5 px-3 text-slate-600">${s.startTime} - ${s.endTime}</td>
           <td class="py-2.5 px-3 font-bold text-indigo-700">${s.category}</td>
           <td class="py-2.5 px-3 font-bold">${s.minutes} মিনিট</td>
           <td class="py-2.5 px-3 text-slate-600">${escapeHtml(s.note)}</td>
+          <td class="py-2.5 px-3 text-right">
+            <button type="button" onclick="deleteSession('${s.id}')" class="text-xs font-bold text-rose-600 hover:text-rose-800">মুছুন</button>
+          </td>
         </tr>
-      `).join("") : `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">কোনো সেশন রেকর্ড পাওয়া যায়নি।</td></tr>`;
+      `).join("") : `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">নির্বাচিত সময়সীমায় কোনো সেশন পাওয়া যায়নি।</td></tr>`;
     }
 
     window.exportCSV = function () {
-      const sessions = sessionsCache;
+      const sessions = getFilteredReportSessions(sessionsCache);
       if (!sessions.length) return alert("এক্সপোর্ট করার মতো কোনো ডেটা নেই।");
       const rows = [["Date", "Start", "End", "Minutes", "Category", "Note"]];
       sessions.forEach(s => {
@@ -710,7 +897,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `DeutschFocus_5H_${currentUser?.displayName || "Learner"}.csv`;
+      a.download = `DeutschFocus_5H_${currentUser?.displayName || "Learner"}_${currentReportFilter}.csv`;
       a.click();
     };
   </script>
